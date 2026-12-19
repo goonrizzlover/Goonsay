@@ -1,0 +1,772 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Hearsay</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Layout: three-column social app on desktop (nav / feed / suggestions), single column with a bottom tab bar on phones. */
+:root{
+  --bg:#f3f5f8; --surface:#ffffff; --surface2:#eceff4; --fg:#12151c; --muted:#677084; --line:#e2e6ed;
+  --accent:#2f5bff; --accent-fg:#ffffff; --accent-soft:#e6ecff; --heart:#ff3b6b; --ok:#16a56e; --warn:#d99a00;
+  --sans:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; --display:"Bricolage Grotesque","Inter",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0b0d12; --surface:#13161e; --surface2:#1c202b; --fg:#eef0f6; --muted:#8c94a7; --line:#242938;
+    --accent:#6b8cff; --accent-fg:#0b0d12; --accent-soft:#1d2540; color-scheme:dark; }
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--fg);font:15px/1.42 var(--sans);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+input,textarea{font:inherit;color:inherit}
+h1,h2,h3,p{margin:0}
+svg.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+svg.ic.fill{fill:currentColor}
+.muted{color:var(--muted)}
+
+.shell{display:grid;grid-template-columns:230px minmax(0,600px) 300px;justify-content:center;min-height:100vh}
+.side{position:sticky;top:0;height:100vh;padding:14px 10px;display:flex;flex-direction:column;gap:2px}
+.logo{font:800 26px var(--display);letter-spacing:-.03em;padding:6px 14px 14px}
+.logo b{color:var(--accent)}
+.nav{display:flex;align-items:center;gap:14px;padding:11px 14px;border-radius:12px;font-size:17px;font-weight:500;position:relative;text-align:left;width:100%}
+.nav:hover{background:var(--surface2)}
+.nav.on{font-weight:700}
+.nav .badge{position:absolute;left:30px;top:6px}
+.badge{background:var(--heart);color:#fff;border-radius:99px;font-size:11px;font-weight:700;min-width:18px;height:18px;padding:0 5px;display:inline-grid;place-items:center}
+.sidefoot{margin-top:auto;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px}
+.sidefoot:hover{background:var(--surface2)}
+.sidefoot .who{min-width:0;line-height:1.2}
+.sidefoot .who b,.sidefoot .who span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.main{background:var(--surface);border-left:1px solid var(--line);border-right:1px solid var(--line);min-height:100vh;min-width:0}
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:12px 16px;background:color-mix(in srgb,var(--surface) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);min-height:56px}
+.top h1{font:700 19px var(--display);letter-spacing:-.01em;flex:1;min-width:0}
+.icon{width:38px;height:38px;border-radius:50%;display:grid;place-items:center}
+.icon:hover{background:var(--surface2)}
+.tabs2{display:flex;border-bottom:1px solid var(--line)}
+.tabs2 button{flex:1;padding:13px;font-weight:600;color:var(--muted);position:relative}
+.tabs2 button.on{color:var(--fg)}
+.tabs2 button.on::after{content:"";position:absolute;left:30%;right:30%;bottom:0;height:3px;border-radius:3px;background:var(--accent)}
+
+.av{--s:44px;width:var(--s);height:var(--s);border-radius:50%;flex:none;position:relative;display:inline-grid;place-items:center;overflow:hidden;
+  background:linear-gradient(135deg,hsl(var(--h) 70% 56%),hsl(calc(var(--h) + 45) 70% 42%));color:#fff;font-weight:700;font-size:calc(var(--s)*.36)}
+.av i{font-style:normal}
+.av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+
+.composer{display:flex;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.cbody{flex:1;min-width:0}
+.composer textarea{width:100%;border:0;outline:0;resize:none;background:none;font-size:17px;padding:8px 0;min-height:56px}
+.composer .imgin{width:100%;border:1px dashed var(--line);border-radius:10px;padding:9px 12px;background:var(--surface2);outline:0;margin-bottom:8px}
+.crow{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:99px;background:var(--accent-soft);color:var(--accent);font-weight:600;font-size:13px}
+.chip.off{background:var(--surface2);color:var(--muted)}
+.btn{background:var(--accent);color:var(--accent-fg);font-weight:700;border-radius:99px;padding:9px 20px}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.ghost{background:none;border:1px solid var(--line);color:var(--fg)}
+.btn.sm{padding:6px 14px;font-size:13px}
+.btn.danger{background:var(--heart);color:#fff}
+
+.post{display:flex;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.post:target,.post.flash{animation:flash 1.6s}
+@keyframes flash{from{background:var(--accent-soft)}to{background:transparent}}
+.pl{cursor:pointer}
+.pb{flex:1;min-width:0}
+.ph{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}
+.ph b{cursor:pointer}
+.ph b:hover{text-decoration:underline}
+.ptxt{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:2px;font-size:15.5px}
+.pimgwrap{margin-top:10px;border-radius:16px;overflow:hidden;border:1px solid var(--line);aspect-ratio:1/1;max-width:100%;position:relative;
+  background:linear-gradient(100deg,var(--surface2) 30%,var(--line) 50%,var(--surface2) 70%);background-size:300% 100%;animation:shim 1.4s linear infinite}
+.pimgwrap img{width:100%;height:100%;object-fit:cover;display:block;position:relative}
+.pimgwrap.noimg{aspect-ratio:16/9;animation:none;background:var(--surface2);display:grid;place-items:center;text-align:center;padding:14px;cursor:pointer;color:var(--muted);font-size:13px}
+.pimgwrap.noimg b{display:block;color:var(--fg);margin-bottom:4px}
+.pimgwrap.noimg u{color:var(--accent)}
+.bub .pimgwrap.noimg{width:240px}
+.pimgwrap.fail::after{content:"Image unavailable";position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:13px}
+.pimgwrap.fail img{display:none}
+@keyframes shim{to{background-position:-300% 0}}
+.pact{display:flex;gap:6px;margin-top:8px;margin-left:-8px}
+.pact button{display:flex;align-items:center;gap:7px;padding:6px 10px;border-radius:99px;color:var(--muted);font-size:13.5px}
+.pact button:hover{background:var(--surface2);color:var(--fg)}
+.pact button.liked{color:var(--heart)}
+.comments{margin-top:6px;border-top:1px solid var(--line);padding-top:8px;display:flex;flex-direction:column;gap:10px}
+.cm{display:flex;gap:9px}
+.cm .cb{background:var(--surface2);border-radius:14px;padding:7px 12px;min-width:0}
+.cm .cb b{font-size:13px;cursor:pointer}
+.cm .cb p{overflow-wrap:anywhere}
+.cform{display:flex;gap:8px}
+.cform input{flex:1;min-width:0;border:1px solid var(--line);background:var(--surface2);border-radius:99px;padding:8px 14px;outline:0}
+.loading{padding:14px 16px;color:var(--muted);text-align:center;font-size:13px}
+.empty{padding:48px 24px;text-align:center;color:var(--muted)}
+.empty h3{color:var(--fg);font:700 18px var(--display);margin-bottom:6px}
+
+.row{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line);cursor:pointer;min-width:0}
+.row:hover{background:var(--surface2)}
+.row .meta{flex:1;min-width:0}
+.row .meta b,.row .meta span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--accent);flex:none}
+.search{margin:12px 16px;display:block;width:calc(100% - 32px);border:1px solid var(--line);background:var(--surface2);border-radius:99px;padding:10px 16px;outline:0}
+.strip{display:flex;gap:14px;overflow-x:auto;padding:12px 16px;border-bottom:1px solid var(--line)}
+.strip button{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:12px;color:var(--muted);flex:none;width:64px}
+.strip button span{max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.banner{height:120px;background:linear-gradient(120deg,hsl(var(--h) 70% 55%),hsl(calc(var(--h) + 70) 70% 40%))}
+.phead{padding:0 16px 14px;border-bottom:1px solid var(--line)}
+.phead .av{margin-top:-42px;border:4px solid var(--surface)}
+.prow{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.prow .btns{display:flex;gap:8px;padding-top:10px}
+.phead h2{font:800 22px var(--display);margin-top:6px}
+.stats{display:flex;gap:18px;margin-top:10px;color:var(--muted);font-size:14px}
+.stats b{color:var(--fg)}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.tag{padding:4px 11px;border-radius:99px;background:var(--surface2);font-size:12.5px;font-weight:600}
+.tag.lock{color:var(--muted);border:1px dashed var(--line);background:none;font-weight:500}
+.vibebox{margin-top:12px;display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted)}
+.vibe{flex:1;height:7px;border-radius:9px;background:var(--surface2);overflow:hidden;max-width:220px}
+.vibe span{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--heart));border-radius:9px;transition:width .5s}
+
+.main.chat{display:flex;flex-direction:column;height:100dvh;position:sticky;top:0}
+.msgs{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:6px}
+.msg{display:flex}
+.msg.me{justify-content:flex-end}
+.bub{max-width:78%;padding:9px 14px;border-radius:20px;overflow-wrap:anywhere;white-space:pre-wrap}
+.msg.me .bub{background:var(--accent);color:var(--accent-fg);border-bottom-right-radius:6px}
+.msg.them .bub{background:var(--surface2);border-bottom-left-radius:6px}
+.bub .pimgwrap{margin:0 0 8px;width:240px;max-width:100%;border-radius:12px}
+.bub .pimgwrap:last-child{margin-bottom:0}
+.typing{display:flex;gap:4px;padding:14px 16px}
+.typing i{width:7px;height:7px;border-radius:50%;background:var(--muted);animation:bounce 1s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes bounce{0%,60%,100%{transform:translateY(0);opacity:.5}30%{transform:translateY(-4px);opacity:1}}
+.chatin{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line);background:var(--surface)}
+.chatin input{flex:1;min-width:0;border:1px solid var(--line);background:var(--surface2);border-radius:99px;padding:11px 16px;outline:0}
+.hint{align-self:center;text-align:center;color:var(--muted);font-size:13px;padding:24px 20px;max-width:340px}
+.stamp{align-self:center;color:var(--muted);font-size:12px;margin:8px 0 2px}
+
+.right{position:sticky;top:0;height:100vh;overflow:auto;padding:14px 16px;display:flex;flex-direction:column;gap:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.card h3{font:700 17px var(--display);padding:14px 16px 6px}
+.card .row{border:0;padding:10px 16px}
+.card .pad{padding:4px 16px 14px;color:var(--muted);font-size:13.5px}
+.notice{background:var(--accent-soft);color:var(--accent);border-radius:14px;padding:12px 14px;font-size:13.5px;font-weight:500}
+
+.tabbar{display:none}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,30px);opacity:0;pointer-events:none;transition:.25s;z-index:60;max-width:92vw}
+#toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.toastin{background:var(--fg);color:var(--bg);padding:11px 18px;border-radius:99px;font-weight:500;box-shadow:0 8px 30px rgba(0,0,0,.25);cursor:pointer}
+
+#modal:empty{display:none}
+#modal{position:fixed;inset:0;z-index:50;background:rgba(5,8,15,.55);display:grid;place-items:center;padding:16px;overflow:auto}
+.sheet{background:var(--surface);border-radius:20px;width:100%;max-width:480px;padding:22px;display:flex;flex-direction:column;gap:12px;max-height:94vh;overflow:auto}
+.sheet h2{font:800 22px var(--display)}
+.sheet label{display:flex;flex-direction:column;gap:5px;font-weight:600;font-size:13px}
+.sheet label small{font-weight:400;color:var(--muted)}
+.sheet input[type=text],.sheet input[type=password]{border:1px solid var(--line);background:var(--surface2);border-radius:10px;padding:10px 12px;outline:0;font-weight:400}
+.sheet .chk{flex-direction:row;align-items:center;gap:10px;font-weight:500;font-size:14px}
+.sheet .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sheet .acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.sheet hr{border:0;border-top:1px solid var(--line);width:100%;margin:2px 0}
+.sheet a{color:var(--accent)}
+
+@media (max-width:1100px){ .shell{grid-template-columns:78px minmax(0,600px)} .right{display:none} .nav span.lbl,.logo i,.sidefoot .who{display:none} .nav{justify-content:center;padding:12px} .nav .badge{left:auto;right:10px} .sidefoot{justify-content:center}.logo{text-align:center;padding-left:0;padding-right:0} }
+@media (max-width:700px){
+  .shell{display:block}
+  .side{display:none}
+  .main{border:0;min-height:100vh;padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
+  .main.chat{padding-bottom:0;height:100dvh}
+  .shell.chatmode+.tabbar{display:none}
+  .tabbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px))}
+  .tabbar button{flex:1;display:grid;place-items:center;padding:8px;position:relative;color:var(--muted)}
+  .tabbar button.on{color:var(--fg)}
+  .tabbar .badge{position:absolute;top:2px;left:calc(50% + 6px)}
+  .top{padding-top:calc(12px + env(safe-area-inset-top,0px))}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast"></div>
+<div id="modal"></div>
+<script>
+/* ============================ DATA POOLS ============================ */
+const FEM=["Maya","Priya","Chloe","Zoe","Tamika","Rosa","Hannah","Imani","Sofia","Nora","Dani","Keiko"];
+const MASC=["Marcus","Diego","Ethan","Jamal","Owen","Kenji","Theo","Andre","Felix","Liam","Sam","Omar"];
+const LAST=["Reyes","Okafor","Brandt","Nakamura","Patel","Whitaker","Lindqvist","Duarte","Hayes","Moreno","Kowalski","Abara","Sato","Fitzgerald","Haddad","Chen"];
+const JOBS=["barista and aspiring novelist","ER nurse","junior accountant","club DJ","personal trainer","middle school teacher","\"crypto consultant\"","tattoo artist","line cook","marine biology grad student","real estate agent","rideshare driver","indie game developer","florist","paralegal","skate shop clerk","retired postal worker"];
+const CITIES=["Austin, TX","Portland, OR","Chicago, IL","Atlanta, GA","Brooklyn, NY","Denver, CO","Miami, FL","Seattle, WA","Phoenix, AZ","Nashville, TN","Minneapolis, MN","Boston, MA","San Diego, CA","Detroit, MI","Philadelphia, PA"];
+const INTERESTS=["sourdough baking","true crime podcasts","retro video games","thrifting","hiking","houseplants","anime","K-pop","astrology","fantasy football","vinyl records","film photography","street food","birdwatching","board games","skateboarding","powerlifting","poetry","coffee roasting","urban gardening","karaoke","horror movies","cycling","tabletop RPGs","crossword puzzles","indie music","spicy food","stand-up comedy","sneakers"];
+const VOICES=["all lowercase, almost no punctuation, says lol and tbh a lot","proper grammar and full sentences, thoughtful and a little wordy","lots of emojis in every message","very short clipped messages, rarely more than ten words","Gen Z slang (fr, no cap, lowkey, ate) mixed with memes","old-school texter: ellipses..., signs off with their name, occasional ALL CAPS for emphasis","never uses emojis, dry and formal tone","ALL CAPS when excited, otherwise casual with typos","stretches words out (sooooo, nooooo) and uses tildes~","rambling stream of consciousness with lots of (parentheses)"];
+const QUIRKS=["ends messages with a random fact","talks about their car like it is a person","insists they are terrible at cooking but is actually great","never admits when they are wrong","compares everything to a movie","always mentions their cat","is terrified of birds","says 'back in my day' despite their age","hates the word moist","collects strange souvenirs"];
+const DISLIKES=["people who are late","being ignored","bragging","pineapple on pizza","rude texting","spoilers","small talk","fake people","loud chewing","being left on read","cilantro","constant negativity"];
+const HAIR=["short curly hair","long straight hair","buzz cut","shoulder length wavy hair","braids","bald with a beard","ponytail","messy bun","silver hair","glasses and short hair"];
+const STYLE=["wearing a hoodie","wearing a denim jacket","in a button-up shirt","wearing a beanie","in a leather jacket","in a casual t-shirt","in a cozy knit sweater","wearing headphones around the neck"];
+/* d = behavior rules for the AI, b = bio line, p = demo-mode post, r = demo-mode reply */
+const TRAITS={
+ sarcastic:{d:"Dry sarcastic humor; teases people; sincerity is rare and has to be earned.",b:"yes, I'm joking. mostly.",p:"Love when the wifi dies right as the meeting starts. Truly the highlight of my week.",r:"Wow. Groundbreaking stuff. Never heard that before."},
+ wholesome:{d:"Warm and supportive; hypes everyone up; genuinely hurt by cruelty.",b:"here to cheer you on",p:"Reminder that you are doing better than you think. Go drink some water, I am proud of you.",r:"This made my whole day, thank you for sharing it!!"},
+ conspiracy:{d:"Believes in goofy, harmless conspiracy theories (birds, airlines, the moon) and keeps bringing them up.",b:"do your own research",p:"Not saying pigeons are government drones, but have you ever seen a baby pigeon? Exactly.",r:"Interesting. Which is exactly what they want you to think."},
+ flirty:{d:"Playful and flirtatious with nearly everyone; loves compliments.",b:"dangerously charming",p:"Gym was empty so I had to put on a show for no one. You are welcome.",r:"Careful, keep talking like that and I might actually blush."},
+ grumpy:{d:"Complains about everything; short answers; secretly softens only if treated kindly over a long time.",b:"leave me alone (but stay)",p:"Why does everyone chew so loud. Why. Seriously.",r:"Fine. Whatever. I guess that is not terrible."},
+ hyper:{d:"Wildly enthusiastic about everything; exclamation marks; goes on tangents.",b:"ask me about literally anything!!",p:"JUST FOUND OUT there is a bakery two blocks away and I am OBSESSED already, who is coming with me??",r:"OMG YES!! Okay wait that is so good, tell me everything!!"},
+ pretentious:{d:"Name-drops, corrects people, believes their taste is superior.",b:"curator of good taste",p:"Tried the new place downtown. Fine, if you enjoy mediocre natural wine. I do not.",r:"Well, technically it is pronounced differently, but I admire the effort."},
+ anxious:{d:"Shy and anxious; overthinks, apologizes constantly, hedges everything.",b:"sorry in advance",p:"I think I said something weird in the meeting. Or maybe not? Sorry. It was probably fine. Was it fine?",r:"Oh! Sorry, I hope that is okay to say, I did not mean to... thank you though."},
+ chaotic:{d:"Unpredictable gremlin energy; non sequiturs, bad ideas, loves memes.",b:"no thoughts just vibes",p:"bought a traffic cone today. it has a name now. his name is gerald",r:"ok but what if we did the worst possible version of that"},
+ gymbro:{d:"Obsessed with fitness, protein and self-improvement; calls people bro, king or queen.",b:"gains and good vibes",p:"5am legs. Hydrate, sleep, repeat. Nobody ever regretted a workout, king.",r:"Love the energy bro, stay consistent and it will pay off."},
+ nerd:{d:"Loves facts; explains things at length; geeks out about tech and science.",b:"well, actually",p:"Fun fact: octopuses have three hearts and I have not stopped thinking about it since breakfast.",r:"Actually, there is a fascinating reason for that, if you have a minute."},
+ gossip:{d:"Loves drama and rumors; asks nosy questions; always heard something.",b:"I know things",p:"Not me hearing something absolutely wild at lunch. Will not say who. Okay fine, DM me.",r:"Wait wait wait. Back up. Who else knows about this?"},
+ dadjokes:{d:"Cannot resist puns and dad jokes, even at serious moments.",b:"puns are my love language",p:"I used to hate facial hair, but then it grew on me.",r:"That really hits the nail on the head. Get it?"},
+ dramatic:{d:"Melodramatic; everything is either the best or the worst thing ever.",b:"living life at full volume",p:"My coffee order was wrong. I am devastated. This is the worst day of my entire life.",r:"I literally cannot even. This is everything. I am shaking."},
+ blunt:{d:"Brutally honest, no filter, but not cruel for fun.",b:"honest, not rude",p:"Unpopular opinion: most meetings are emails with worse snacks. Just send the email.",r:"I will be straight with you: that is not a great idea."},
+ hustler:{d:"Hustle-culture mindset; pitches side businesses; talks ROI and mindset.",b:"founder mindset, always",p:"Up at 4:30. Closed two leads and read a chapter. Your excuses are not my problem.",r:"Interesting. Have you thought about monetizing that?"},
+ romantic:{d:"Hopeless romantic; believes in fate and soulmates; attaches quickly.",b:"believer in fate",p:"Saw two strangers laugh at the same joke on the train today and now I believe in everything again.",r:"That is honestly the sweetest thing. I think it is fate, you know?"},
+ passive:{d:"Passive-aggressive; backhanded compliments; says 'no worries!!' when worried.",b:"no worries!!",p:"Love that some people have so much free time to be late. Truly inspiring. No worries at all!!",r:"No, it is totally fine. I am sure you had your reasons. Great job showing up."},
+ zen:{d:"Chill and mellow; unbothered, philosophical; rarely rattled.",b:"breathe in, breathe out",p:"Missed my train. Took a walk instead. Honestly better.",r:"All good. It is what it is. Everything works out."},
+ competitive:{d:"Turns everything into a contest; hates losing; brags when winning.",b:"second place is first loser",p:"Beat my own record again today. Anyone who thinks they can top it, bring it.",r:"Bet. First one to finish wins, loser buys coffee."}
+};
+const CONFLICTS=[["hyper","zen"],["hyper","grumpy"],["hyper","anxious"],["wholesome","blunt"],["wholesome","passive"],["wholesome","grumpy"],["anxious","gymbro"],["anxious","flirty"],["anxious","blunt"],["anxious","chaotic"],["anxious","competitive"],["zen","dramatic"],["zen","competitive"],["zen","hustler"],["romantic","grumpy"],["pretentious","chaotic"]];
+const DEFAULT_IMG="https://gen.pollinations.ai/image/{prompt}?model=flux&width={w}&height={h}&seed={seed}&nologo=true&key={key}";
+const DEFAULT_MODEL="openai/gpt-oss-120b";
+const MODEL_FALLBACKS=["openai/gpt-oss-120b","openai/gpt-oss-20b","llama-3.3-70b-versatile","llama-3.1-8b-instant"];
+
+/* ============================ HELPERS ============================ */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+const uid=()=>Math.random().toString(36).slice(2,9);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+function ago(t){const s=(Date.now()-t)/1000;if(s<60)return"now";if(s<3600)return Math.floor(s/60)+"m";if(s<86400)return Math.floor(s/3600)+"h";return Math.floor(s/86400)+"d";}
+const ICONS={
+ home:'<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>',
+ search:'<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>',
+ mail:'<path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/>',
+ bell:'<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>',
+ user:'<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+ heart:'<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>',
+ msg:'<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>',
+ send:'<line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>',
+ gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+ back:'<line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>',
+ refresh:'<polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>',
+ image:'<rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/>'
+};
+const icon=(n,fill)=>`<svg class="ic${fill?" fill":""}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
+
+/* ============================ STATE ============================ */
+const KEY="hearsay_v1";
+function makeWorld(n){
+  const f=shuffle(FEM),m=shuffle(MASC),L=shuffle(LAST),J=shuffle(JOBS),C=shuffle(CITIES),out=[],handles=new Set();
+  for(let i=0;i<n;i++){
+    const g=i%2?"f":"m",first=g==="f"?f.pop():m.pop(),last=L.pop(),job=J.pop();
+    const age=/retired/.test(job)?ri(60,72):ri(19,48);
+    let tr=[];
+    for(const t of shuffle(Object.keys(TRAITS))){
+      if(tr.length>=3)break;
+      if(tr.some(x=>CONFLICTS.some(c=>(c[0]===x&&c[1]===t)||(c[1]===x&&c[0]===t))))continue;
+      tr.push(t);
+    }
+    let handle;do{handle=(first+last[0]).toLowerCase()+ri(10,99);}while(handles.has(handle));handles.add(handle);
+    const interests=shuffle(INTERESTS).slice(0,3);
+    out.push({id:"c"+uid(),name:first+" "+last,handle,gender:g,age,job,city:C.pop(),traits:tr,voice:rnd(VOICES),interests,quirk:rnd(QUIRKS),dislikes:shuffle(DISLIKES).slice(0,2),
+      hue:ri(0,359),seed:ri(1,999999),avatarPrompt:`${g==="f"?"woman":"man"} in their ${Math.floor(age/10)*10}s, ${rnd(HAIR)}, ${rnd(STYLE)}`,
+      bio:`${job[0].toUpperCase()+job.slice(1)} in ${"" }`.replace(/ in $/,"")+` | ${interests[0]} | ${TRAITS[tr[0]].b}`,followers:ri(80,9400)});
+  }
+  return out;
+}
+function freshWorld(){return{chars:makeWorld(14),posts:[],dms:{},affinity:{},following:{},followsMe:{},unread:{},notifs:[],clout:0,lastAuto:0};}
+function load(){
+  try{
+    const s=JSON.parse(localStorage.getItem(KEY));
+    if(s&&s.chars&&s.settings){
+      if((s.settings.v||1)<2){ /* migrate: old model is retired, old image host now needs a key */
+        s.settings.v=2;
+        if(!s.settings.model||s.settings.model==="llama-3.3-70b-versatile")s.settings.model=DEFAULT_MODEL;
+        if(!s.settings.imgTemplate||/image\.pollinations\.ai/.test(s.settings.imgTemplate))s.settings.imgTemplate=DEFAULT_IMG;
+        s.settings.imgKey=s.settings.imgKey||"";
+        if(s.settings.key){s.posts=(s.posts||[]).filter(p=>!p.demo);}
+      }
+      return s;
+    }
+  }catch(e){}
+  return{settings:{key:"",model:DEFAULT_MODEL,images:true,auto:true,imgTemplate:DEFAULT_IMG,imgKey:"",seen:false,v:2},
+    me:{name:"You",handle:"you",bio:"just joined Hearsay",hue:222,avatarPrompt:""},...freshWorld()};
+}
+let S=load();
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+const UI={tab:"home",prevTab:"home",chat:null,profile:null,feedTab:"all",open:{},typing:{},vals:{},attach:false,busy:{},q:"",confirm:null,autoBusy:false};
+const hasKey=()=>!!(S.settings.key||"").trim();
+const char=id=>S.chars.find(c=>c.id===id);
+const meObj=()=>({id:"me",isMe:true,name:S.me.name,handle:S.me.handle,hue:S.me.hue,avatarPrompt:S.me.avatarPrompt,seed:7});
+const author=id=>id==="me"?meObj():char(id);
+const aff=id=>S.affinity[id]??(S.following[id]?20:15);
+function addAffinity(id,d){S.affinity[id]=clamp(aff(id)+d,0,100);}
+const lvl=a=>a<20?"Stranger":a<40?"Acquaintance":a<60?"Friend":a<80?"Close friend":"Bestie";
+const relDesc=a=>a<20?"a stranger you barely know; you are guarded and a bit cold or neutral":a<40?"an acquaintance; polite but not close":a<60?"a friend; relaxed and friendly":a<80?"a close friend; open and comfortable, you share personal things":"one of your best friends; deeply comfortable in your own way";
+function imgURL(prompt,w,h,seed){
+  const t=S.settings.imgTemplate||DEFAULT_IMG;
+  return t.split("{prompt}").join(encodeURIComponent(prompt+", safe for work")).split("{w}").join(w).split("{h}").join(h).split("{seed}").join(seed).split("{key}").join(encodeURIComponent((S.settings.imgKey||"").trim()));
+}
+/* true when images can actually be requested (template needs a key and none is set = not ready) */
+function imgReady(){return S.settings.images&&(!/\{key\}/.test(S.settings.imgTemplate||DEFAULT_IMG)||!!(S.settings.imgKey||"").trim());}
+function notify(type,from,text,extra={}){S.notifs.unshift({id:uid(),type,from,text,t:Date.now(),read:false,...extra});S.notifs=S.notifs.slice(0,80);}
+function toast(msg,act){
+  const t=$("#toast");
+  t.innerHTML=`<div class="toastin" ${act?`data-act="${act.act}" data-id="${act.id}"`:""}>${esc(msg)}</div>`;
+  t.classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove("show"),4500);
+}
+function errToast(e){
+  const m=String(e&&e.message||e);
+  if(/^401/.test(m))toast("Groq rejected your API key. Check it in Settings.");
+  else if(/^429/.test(m))toast("Groq rate limit hit. Give it a moment.");
+  else if(/Failed to fetch|NetworkError/i.test(m))toast("Could not reach Groq. Check your connection.");
+  else toast("AI error: "+m.slice(0,120));
+}
+
+/* ============================ AI ============================ */
+async function groqOnce(model,key,messages,json,temp,max){
+  const body={model,messages,temperature:temp,max_tokens:max};
+  if(/gpt-oss/.test(model)){body.reasoning_effort="low";body.include_reasoning=false;body.max_tokens=Math.max(max*3,1500);} /* reasoning tokens count against the limit */
+  if(json)body.response_format={type:"json_object"};
+  const r=await fetch("https://api.groq.com/openai/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+key},body:JSON.stringify(body)});
+  if(!r.ok){let t="";try{t=(await r.json()).error.message;}catch(e){}const err=new Error(r.status+(t?": "+t:""));err.status=r.status;err.detail=t;throw err;}
+  const d=await r.json();
+  const txt=d.choices&&d.choices[0]&&d.choices[0].message&&d.choices[0].message.content;
+  if(!txt)throw new Error("Model returned an empty response");
+  return txt;
+}
+async function groq(messages,{json=false,temp=0.9,max=700,key,model}={}){
+  key=(key||S.settings.key||"").trim();
+  const wanted=model||S.settings.model||DEFAULT_MODEL;
+  const tryList=[wanted,...MODEL_FALLBACKS.filter(m=>m!==wanted)];
+  let lastErr;
+  for(const m of tryList){
+    try{
+      let out;
+      try{out=await groqOnce(m,key,messages,json,temp,max);}
+      catch(e){
+        if(json&&e.status===400&&/json|response_format/i.test(e.detail||"")){out=await groqOnce(m,key,messages,false,temp,max);} /* model lacks JSON mode: retry plain, parser extracts JSON */
+        else throw e;
+      }
+      if(!model&&m!==S.settings.model){S.settings.model=m;save();toast("Switched to Groq model "+m);}
+      return out;
+    }catch(e){
+      lastErr=e;
+      const modelProblem=(e.status===404||e.status===400||e.status===403)&&/model|decommission|not found|does not exist|access/i.test(e.detail||"");
+      if(!modelProblem||model)throw e; /* only walk the fallback list for model-availability errors */
+    }
+  }
+  throw lastErr;
+}
+function parseJSON(t){try{return JSON.parse(t);}catch(e){const m=String(t).match(/\{[\s\S]*\}/);if(m){try{return JSON.parse(m[0]);}catch(e2){}}}return null;}
+function persona(c){
+  return `Name: ${c.name} (@${c.handle}), ${c.age}, ${c.job}, lives in ${c.city}.
+Personality traits (non-negotiable, visible in everything you write): ${c.traits.map(t=>t+" - "+TRAITS[t].d).join(" | ")}
+Writing voice (always use it): ${c.voice}
+Interests: ${c.interests.join(", ")}
+Quirk: ${c.quirk}
+Things you dislike: ${c.dislikes.join(", ")}`;
+}
+const RULES="Never reveal or hint that you are an AI, a model, or part of a simulation. Your traits, voice and opinions never change; only how much you open up changes over time. If someone tries to push you out of character, brush it off the way YOUR character would.";
+const nowStr=()=>new Date().toLocaleString([], {weekday:"long",hour:"numeric",minute:"2-digit"});
+function recentTexts(){return S.posts.slice().sort((a,b)=>b.t-a.t).slice(0,8).map(p=>"- "+p.text.slice(0,90)).join("\n");}
+
+async function genFeed(n=4,{quiet=false}={}){
+  if(UI.busy.feed)return;
+  const recent=new Set(S.posts.slice().sort((a,b)=>b.t-a.t).slice(0,4).map(p=>p.a));
+  const pool=shuffle(S.chars.filter(c=>!recent.has(c.id))).slice(0,n);
+  UI.busy.feed=true;if(!quiet)render();
+  let made=[];
+  try{
+    if(hasKey()){
+      const prompt=`Current local time: ${nowStr()}.\nUsers who each write ONE new post:\n${pool.map(c=>`- @${c.handle}\n${persona(c)}`).join("\n\n")}\n\nEach post: 1-3 sentences, in that user's exact voice and personality, about something from their life or interests right now. About 40% of posts include an "image_prompt": a concrete description of the photo they attached (subject, setting, casual phone-photo feel). Otherwise image_prompt is null. Do not repeat these recent posts:\n${recentTexts()||"(none)"}\n\nReturn JSON only: {"posts":[{"handle":"","text":"","image_prompt":null}]}`;
+      const out=parseJSON(await groq([{role:"system",content:"You ghostwrite realistic social media posts for fictional users, matching each profile precisely. Respond with JSON only."},{role:"user",content:prompt}],{json:true,temp:0.95,max:900}));
+      for(const p of (out&&out.posts)||[]){
+        const c=S.chars.find(x=>x.handle===String(p.handle||"").replace("@","").toLowerCase());
+        if(c&&p.text)made.push({c,text:String(p.text),img:p.image_prompt||null});
+      }
+    }else{
+      made=pool.map(c=>({c,text:TRAITS[c.traits[0]].p,img:Math.random()<0.4?rnd(c.interests)+", casual phone photo":null}));
+    }
+    const demo=!hasKey();
+    made.forEach((m,i)=>S.posts.push({id:uid(),a:m.c.id,text:m.text,img:m.img,seed:ri(1,999999),t:Date.now()-i*ri(60000,600000),likes:shuffle(S.chars.map(x=>x.id)).slice(0,ri(0,5)).filter(x=>x!==m.c.id),base:ri(2,180),comments:[],demo}));
+    S.posts=S.posts.sort((a,b)=>b.t-a.t).slice(0,120);
+    if(made.length&&!quiet)toast(made.length+" new posts");
+    else if(made.length&&UI.tab!=="home")toast("New posts on your feed",{act:"tab",id:"home"});
+  }catch(e){if(!quiet)errToast(e);}
+  finally{UI.busy.feed=false;save();render();}
+}
+
+async function reactToMyPost(p){
+  const alive=()=>S.posts.includes(p);
+  S.chars.filter(c=>Math.random()<0.25+aff(c.id)/160+(S.following[c.id]?0.2:0)).forEach((c,i)=>setTimeout(()=>{
+    if(!alive()||p.likes.includes(c.id))return;
+    p.likes.push(c.id);notify("like",c.id,"liked your post",{post:p.id});S.clout++;
+    if(!S.followsMe[c.id]&&Math.random()<0.12){S.followsMe[c.id]=true;notify("follow",c.id,"started following you");}
+    save();render();
+  },2000+i*2200+Math.random()*2000));
+  const who=S.chars.slice().sort((a,b)=>score(b)-score(a)).slice(0,ri(2,3));
+  let list=[];
+  try{
+    if(hasKey()){
+      const prompt=`The user (display name "${S.me.name}", @${S.me.handle}) just posted: "${p.text}"${p.img?` with a photo of: ${p.img}`:""}.\nThese people see it:\n${who.map(c=>`- @${c.handle} (relationship to the user: ${relDesc(aff(c.id))})\n${persona(c)}`).join("\n\n")}\n\nEach person writes ONE short comment (max 25 words) in their own voice and personality. They may react oddly or only to part of it if that fits their character. ${RULES}\nReturn JSON only: {"comments":[{"handle":"","text":""}]}`;
+      const out=parseJSON(await groq([{role:"system",content:"You simulate fictional social media users commenting. Stay strictly in character. Respond with JSON only."},{role:"user",content:prompt}],{json:true,temp:0.95,max:500}));
+      for(const cm of (out&&out.comments)||[]){const c=who.find(x=>x.handle===String(cm.handle||"").replace("@","").toLowerCase());if(c&&cm.text)list.push({c,text:String(cm.text)});}
+    }else list=who.map(c=>({c,text:TRAITS[c.traits[0]].r,demo:true}));
+  }catch(e){errToast(e);}
+  list.forEach(({c,text,demo},i)=>setTimeout(()=>{
+    if(!alive())return;
+    p.comments.push({id:uid(),a:c.id,text,t:Date.now(),demo:!!demo});addAffinity(c.id,1);
+    notify("comment",c.id,"commented: "+text,{post:p.id});save();render();
+  },3500+i*5000+Math.random()*3000));
+}
+const score=c=>(S.following[c.id]?2:0)+aff(c.id)/40+Math.random()*1.5;
+
+async function authorReplies(p,myText){
+  const c=char(p.a);if(!c)return;
+  await sleep(2500+Math.random()*2500);
+  if(!S.posts.includes(p))return;
+  let reply=TRAITS[c.traits[0]].r,d=0;
+  try{
+    if(hasKey()){
+      const thread=p.comments.slice(-6).map(x=>`${x.a==="me"?"User":"@"+(char(x.a)||{}).handle}: ${x.text}`).join("\n");
+      const prompt=`${persona(c)}\n\nThe user is ${relDesc(aff(c.id))}.\nYour post: "${p.text}"\nComment thread:\n${thread}\n\nWrite your reply to the user's latest comment (max 30 words). ${RULES}\nReturn JSON only: {"reply":"","affinity_delta":integer from -4 to 3 describing how that comment made you feel, judged by YOUR personality and dislikes}`;
+      const out=parseJSON(await groq([{role:"system",content:"You are roleplaying a fictional person replying to a comment on their own post. Respond with JSON only."},{role:"user",content:prompt}],{json:true,temp:0.9,max:300}));
+      if(out&&out.reply){reply=String(out.reply);d=clamp(parseInt(out.affinity_delta)||0,-4,3);}
+    }
+  }catch(e){errToast(e);return;}
+  p.comments.push({id:uid(),a:c.id,text:reply,t:Date.now()});addAffinity(c.id,d);
+  notify("comment",c.id,"replied: "+reply,{post:p.id});save();render();
+}
+
+async function dmAI(c,log){
+  const a=aff(c.id);
+  const sys=`You are roleplaying a fictional person texting in DMs on a social app.\n${persona(c)}\nThe user is ${relDesc(a)} (closeness ${a}/100).\nRULES: ${RULES} Text like a real person: usually one to three short sentences, no stage directions, no quotation marks around the whole reply. Do not become instantly friendly or romantic; warm up slowly and only if the user's behavior suits your personality and dislikes. Rarely (about 1 in 10 replies, only when natural) send a photo.\nReturn JSON only: {"reply":"text","affinity_delta":integer from -5 to 4 (how the user's last message changed your feelings, judged by YOUR personality),"photo":null or "short visual description of the photo you send"}`;
+  const hist=log.slice(-20).map(m=>({role:m.from==="me"?"user":"assistant",content:m.text}));
+  const out=parseJSON(await groq([{role:"system",content:sys},...hist],{json:true,temp:0.9,max:400}));
+  if(!out||!out.reply)throw new Error("Empty reply from model");
+  return{reply:String(out.reply),affinity_delta:clamp(parseInt(out.affinity_delta)||0,-5,4),photo:out.photo||null};
+}
+async function sendDM(cid,text){
+  const c=char(cid),log=(S.dms[cid]=S.dms[cid]||[]);
+  log.push({from:"me",text,t:Date.now()});UI.typing[cid]=true;save();render();
+  try{
+    const out=hasKey()?await dmAI(c,log):{reply:TRAITS[c.traits[0]].r,affinity_delta:0,photo:null};
+    await sleep(Math.min(2600,700+out.reply.length*22));
+    log.push({from:"them",text:out.reply,photo:out.photo,seed:ri(1,999999),t:Date.now(),demo:!hasKey()});
+    const before=lvl(aff(cid));addAffinity(cid,out.affinity_delta);
+    if(lvl(aff(cid))!==before&&out.affinity_delta>0)toast(`${c.name.split(" ")[0]} now sees you as: ${lvl(aff(cid))}`);
+    if(!(UI.tab==="chat"&&UI.chat===cid))S.unread[cid]=(S.unread[cid]||0)+1;
+  }catch(e){errToast(e);}
+  finally{UI.typing[cid]=false;save();render();}
+}
+async function initiateDM(c){
+  const log=(S.dms[c.id]=S.dms[c.id]||[]);
+  const mine=S.posts.filter(p=>p.a==="me").sort((a,b)=>b.t-a.t)[0];
+  const reason=mine?`You saw the user's recent post: "${mine.text.slice(0,120)}".`:S.following[c.id]?"The user follows you.":"You came across the user's profile.";
+  let msg=TRAITS[c.traits[0]].r;
+  try{
+    if(hasKey()){
+      const out=parseJSON(await groq([{role:"system",content:`You are roleplaying a fictional person starting a DM conversation. ${RULES}\n${persona(c)}\nThe user is ${relDesc(aff(c.id))}. Return JSON only: {"message":"text"}`},{role:"user",content:`${reason} Send the user a natural opening DM (max 25 words) in your voice.`}],{json:true,temp:0.95,max:200}));
+      if(out&&out.message)msg=String(out.message);else return;
+    }
+  }catch(e){return;}
+  log.push({from:"them",text:msg,t:Date.now()});
+  if(!(UI.tab==="chat"&&UI.chat===c.id)){S.unread[c.id]=(S.unread[c.id]||0)+1;toast(c.name+" sent you a message",{act:"openchat",id:c.id});}
+  save();render();
+}
+function maybeInitiate(){
+  const cands=S.chars.filter(c=>(S.following[c.id]||aff(c.id)>=25)&&!(UI.tab==="chat"&&UI.chat===c.id)&&!((S.dms[c.id]||[]).slice(-1)[0]||{from:"me"}).from.startsWith("t"));
+  if(!cands.length)return;
+  return initiateDM(rnd(cands));
+}
+
+/* ============================ ACTIONS ============================ */
+function submitPost(){
+  const text=(UI.vals.postText||"").trim();if(!text)return;
+  const img=UI.attach?(UI.vals.postImg||"").trim():"";
+  const p={id:uid(),a:"me",text,img:img||null,seed:ri(1,999999),t:Date.now(),likes:[],base:0,comments:[]};
+  S.posts.unshift(p);UI.vals.postText="";UI.vals.postImg="";UI.attach=false;save();render();reactToMyPost(p);
+}
+function submitComment(pid,text){
+  const p=S.posts.find(x=>x.id===pid);if(!p)return;
+  p.comments.push({id:uid(),a:"me",text,t:Date.now()});UI.open[pid]=true;save();render();
+  if(p.a!=="me")authorReplies(p,text);
+}
+function toggleLike(pid){
+  const p=S.posts.find(x=>x.id===pid);if(!p)return;
+  const i=p.likes.indexOf("me");
+  if(i>=0)p.likes.splice(i,1);else{p.likes.push("me");if(p.a!=="me")addAffinity(p.a,1);}
+  save();render();
+}
+function toggleFollow(id){
+  const on=S.following[id]=!S.following[id];
+  if(on){addAffinity(id,3);
+    if(Math.random()<0.55)setTimeout(()=>{if(S.following[id]&&!S.followsMe[id]){S.followsMe[id]=true;notify("follow",id,"followed you back");toast((char(id)||{name:"Someone"}).name+" followed you back");save();render();}},4000+Math.random()*5000);}
+  save();render();
+}
+
+/* ============================ VIEWS ============================ */
+function avatar(a,sz=44){
+  const ini=String(a.name||"?").split(" ").map(x=>x[0]).slice(0,2).join("").toUpperCase();
+  const big=sz>60?384:160;
+  const img=(imgReady()&&a.avatarPrompt)?`<img src="${esc(imgURL("profile picture portrait, "+a.avatarPrompt+", natural light",big,big,a.seed))}" alt="" loading="lazy" onerror="this.remove()">`:"";
+  return `<span class="av" style="--s:${sz}px;--h:${a.hue}"><i>${esc(ini)}</i>${img}</span>`;
+}
+const noImg=d=>`<div class="pimgwrap noimg" data-act="settings"><span><b>Photo not generated</b>${esc(d)}<br><u>Add an image key in Settings</u></span></div>`;
+const unreadDMs=()=>Object.values(S.unread).reduce((a,b)=>a+b,0);
+const unreadNotifs=()=>S.notifs.filter(n=>!n.read).length;
+const badge=n=>n?`<span class="badge">${n>99?"99+":n}</span>`:"";
+const NAV=[["home","home","Home"],["explore","search","Explore"],["messages","mail","Messages"],["notifs","bell","Notifications"],["me","user","Profile"]];
+function navBadge(k){return k==="messages"?badge(unreadDMs()):k==="notifs"?badge(unreadNotifs()):"";}
+function activeTab(){return UI.tab==="chat"?"messages":(UI.tab==="profile"&&UI.profile==="me")?"me":UI.tab==="profile"?UI.prevTab:UI.tab;}
+function sidebar(){
+  const on=activeTab();
+  return `<aside class="side"><div class="logo">hear<b>say</b></div>
+  ${NAV.map(([k,i,l])=>`<button class="nav ${on===k?"on":""}" data-act="tab" data-id="${k}">${icon(i)}<span class="lbl">${l}</span>${navBadge(k)}</button>`).join("")}
+  <button class="nav" data-act="settings">${icon("gear")}<span class="lbl">Settings</span></button>
+  <div class="sidefoot" data-act="tab" data-id="me" style="cursor:pointer">${avatar(meObj(),38)}<div class="who"><b>${esc(S.me.name)}</b><span class="muted">@${esc(S.me.handle)}</span></div></div></aside>`;
+}
+function tabbar(){
+  const on=activeTab();
+  return `<nav class="tabbar">${NAV.map(([k,i])=>`<button class="${on===k?"on":""}" data-act="tab" data-id="${k}" aria-label="${k}">${icon(i)}${navBadge(k)}</button>`).join("")}</nav>`;
+}
+function rightcol(){
+  const sug=S.chars.filter(c=>!S.following[c.id]).slice(0,4);
+  return `<aside class="right">
+  ${hasKey()?"":`<div class="notice">Demo mode. Add your Groq API key in Settings so people can really talk back.</div>`}
+  <div class="card"><h3>Your stats</h3><div class="pad"><b style="color:var(--fg)">${Object.keys(S.followsMe).length}</b> followers &middot; <b style="color:var(--fg)">${S.clout}</b> likes earned</div></div>
+  <div class="card"><h3>Who to follow</h3>${sug.map(c=>`<div class="row" data-act="profile" data-id="${c.id}">${avatar(c,40)}<div class="meta"><b>${esc(c.name)}</b><span class="muted">@${esc(c.handle)}</span></div><button class="btn sm" data-act="follow" data-id="${c.id}">Follow</button></div>`).join("")||`<div class="pad">You follow everyone. Impressive.</div>`}</div></aside>`;
+}
+function postCard(p){
+  const a=author(p.a);if(!a)return"";
+  const liked=p.likes.includes("me"),n=p.base+p.likes.length,open=UI.open[p.id];
+  const img=(p.img&&S.settings.images)?(imgReady()?`<div class="pimgwrap"><img src="${esc(imgURL(p.img,768,768,p.seed))}" alt="${esc(p.img)}" loading="lazy" onerror="this.parentNode.classList.add('fail')"></div>`:noImg(p.img)):"";
+  return `<article class="post" id="p-${p.id}"><div class="pl" data-act="profile" data-id="${a.id}">${avatar(a,44)}</div><div class="pb">
+   <div class="ph"><b data-act="profile" data-id="${a.id}">${esc(a.name)}</b><span class="muted">@${esc(a.handle)} &middot; ${ago(p.t)}</span></div>
+   <p class="ptxt">${esc(p.text)}</p>${img}
+   <div class="pact"><button data-act="togglecomments" data-id="${p.id}" aria-label="Comments">${icon("msg")}${p.comments.length}</button>
+    <button class="${liked?"liked":""}" data-act="like" data-id="${p.id}" aria-label="Like">${icon("heart",liked)}${n}</button>
+    ${p.a!=="me"?`<button data-act="openchat" data-id="${p.a}" aria-label="Message">${icon("send")}Message</button>`:""}</div>
+   ${open?`<div class="comments">${p.comments.map(c=>{const ca=author(c.a)||{name:"?",handle:"?",hue:0};return `<div class="cm">${avatar(ca,28)}<div class="cb"><b data-act="profile" data-id="${c.a}">${esc(ca.name)}</b> <span class="muted" style="font-size:12px">${ago(c.t)}</span><p>${esc(c.text)}</p></div></div>`;}).join("")}
+    <form class="cform" data-form="comment" data-id="${p.id}"><input id="c-${p.id}" placeholder="Write a reply" autocomplete="off"><button class="btn sm" type="submit">Reply</button></form></div>`:""}
+  </div></article>`;
+}
+function homeView(){
+  const list=S.posts.filter(p=>UI.feedTab==="all"||p.a==="me"||S.following[p.a]).sort((a,b)=>b.t-a.t);
+  return `<header class="top"><h1>Home</h1><button class="icon" data-act="refreshfeed" aria-label="Load new posts">${icon("refresh")}</button><button class="icon" data-act="settings" aria-label="Settings" style="display:none">${icon("gear")}</button></header>
+  <div class="tabs2"><button class="${UI.feedTab==="all"?"on":""}" data-act="feedtab" data-id="all">For you</button><button class="${UI.feedTab==="following"?"on":""}" data-act="feedtab" data-id="following">Following</button></div>
+  <form class="composer" data-form="post">${avatar(meObj(),44)}<div class="cbody">
+   <textarea id="postText" rows="2" placeholder="What's happening?"></textarea>
+   ${UI.attach?`<input id="postImg" class="imgin" placeholder="Describe the photo to generate (e.g. sunset over a taco truck)" autocomplete="off">`:""}
+   <div class="crow"><button type="button" class="chip ${S.settings.images?"":"off"}" data-act="toggleattach">${icon("image")} ${UI.attach?"Remove photo":"AI photo"}</button><button class="btn" type="submit">Post</button></div></div></form>
+  ${UI.busy.feed?`<div class="loading">Loading new posts...</div>`:""}
+  ${list.length?list.map(postCard).join(""):`<div class="empty"><h3>${UI.feedTab==="following"?"Nobody here yet":"Quiet in here"}</h3><p>${UI.feedTab==="following"?"Follow people in Explore to see their posts here.":"Hit refresh to pull in new posts."}</p></div>`}`;
+}
+function personRow(c){
+  return `<div class="row" data-act="profile" data-id="${c.id}">${avatar(c,48)}<div class="meta"><b>${esc(c.name)} <span class="muted" style="font-weight:400">@${esc(c.handle)}</span></b><span class="muted">${esc(c.bio)}</span></div>
+   <button class="btn sm ${S.following[c.id]?"ghost":""}" data-act="follow" data-id="${c.id}">${S.following[c.id]?"Following":"Follow"}</button></div>`;
+}
+function exploreView(){
+  const q=UI.q.trim().toLowerCase();
+  const list=S.chars.filter(c=>!q||(c.name+c.handle+c.job+c.city+c.interests.join(" ")).toLowerCase().includes(q));
+  return `<header class="top"><h1>Explore</h1></header>
+  <input id="q" class="search" placeholder="Search people, jobs, interests" autocomplete="off">
+  ${list.map(personRow).join("")||`<div class="empty"><h3>No matches</h3><p>Try a different search.</p></div>`}`;
+}
+function messagesView(){
+  const withDM=S.chars.filter(c=>(S.dms[c.id]||[]).length).sort((a,b)=>S.dms[b.id].slice(-1)[0].t-S.dms[a.id].slice(-1)[0].t);
+  const others=S.chars.filter(c=>!(S.dms[c.id]||[]).length).sort((a,b)=>(S.following[b.id]?1:0)-(S.following[a.id]?1:0)).slice(0,12);
+  return `<header class="top"><h1>Messages</h1></header>
+  <div class="strip">${others.map(c=>`<button data-act="openchat" data-id="${c.id}">${avatar(c,52)}<span>${esc(c.name.split(" ")[0])}</span></button>`).join("")}</div>
+  ${withDM.map(c=>{const l=S.dms[c.id].slice(-1)[0],u=S.unread[c.id]||0;return `<div class="row" data-act="openchat" data-id="${c.id}">${avatar(c,50)}<div class="meta"><b>${esc(c.name)}</b><span class="${u?"":"muted"}" style="${u?"font-weight:600":""}">${l.from==="me"?"You: ":""}${esc(l.text)}</span></div><span class="muted" style="font-size:12px">${ago(l.t)}</span>${u?`<i class="dot"></i>`:""}</div>`;}).join("")||`<div class="empty"><h3>No conversations yet</h3><p>Tap someone above to slide into their DMs.</p></div>`}`;
+}
+function chatView(){
+  const c=char(UI.chat);if(!c)return"";
+  const log=S.dms[c.id]||[],a=aff(c.id);
+  return `<header class="top"><button class="icon" data-act="back" aria-label="Back">${icon("back")}</button><span data-act="profile" data-id="${c.id}" style="cursor:pointer">${avatar(c,36)}</span>
+   <h1 data-act="profile" data-id="${c.id}" style="cursor:pointer;font-size:16px;line-height:1.15">${esc(c.name)}<br><span class="muted" style="font:500 12px var(--sans)">${lvl(a)} &middot; ${a}/100</span></h1></header>
+  <div class="msgs">${log.length?"":`<div class="hint">This is the start of your chat with <b>${esc(c.name)}</b>. ${esc(c.bio)}. Say something.</div>`}
+   ${log.map(m=>{
+     const im=(m.photo&&S.settings.images)?(imgReady()?`<div class="pimgwrap"><img src="${esc(imgURL(m.photo,512,512,m.seed||1))}" alt="${esc(m.photo)}" onerror="this.parentNode.classList.add('fail')"></div>`:noImg(m.photo)):"";
+     return `<div class="msg ${m.from==="me"?"me":"them"}"><div class="bub">${im}${m.text?esc(m.text):""}</div></div>`;}).join("")}
+   ${UI.typing[c.id]?`<div class="msg them"><div class="bub typing"><i></i><i></i><i></i></div></div>`:""}</div>
+  <form class="chatin" data-form="chat"><input id="chatInput" placeholder="Message ${esc(c.name.split(" ")[0])}" autocomplete="off"><button class="btn" type="submit" ${UI.typing[c.id]?"disabled":""}>Send</button></form>`;
+}
+function notifsView(){
+  const txt={like:"liked your post",follow:"followed you",comment:"",dm:""};
+  return `<header class="top"><h1>Notifications</h1></header>
+  ${S.notifs.map(n=>{const a=char(n.from);if(!a)return"";return `<div class="row" data-act="notif" data-id="${n.id}" style="${n.read?"":"background:var(--accent-soft)"}">${avatar(a,44)}<div class="meta"><b>${esc(a.name)}</b><span class="muted">${esc(n.type==="like"?"liked your post":n.type==="follow"?n.text:n.text)}</span></div><span class="muted" style="font-size:12px">${ago(n.t)}</span></div>`;}).join("")||`<div class="empty"><h3>Nothing yet</h3><p>Post something and see who reacts.</p></div>`}`;
+}
+function profileView(id){
+  const isMe=id==="me",c=isMe?null:char(id),a=isMe?meObj():c;if(!a)return"";
+  const A=isMe?0:aff(id),posts=S.posts.filter(p=>p.a===id).sort((a,b)=>b.t-a.t);
+  let extra="";
+  if(!isMe){
+    const t=c.traits;
+    const chips=[`<span class="tag">${esc(t[0])}</span>`,A>=30?`<span class="tag">${esc(t[1])}</span>`:`<span class="tag lock">locked at Acquaintance</span>`,A>=55?`<span class="tag">${esc(t[2])}</span>`:`<span class="tag lock">locked at Friend</span>`,
+      `<span class="tag">${esc(c.job)}</span>`,`<span class="tag">${esc(c.city)}</span>`,...c.interests.map(i=>`<span class="tag">${esc(i)}</span>`),
+      A>=40?`<span class="tag">dislikes: ${esc(c.dislikes.join(", "))}</span>`:`<span class="tag lock">dislikes: locked at Friend</span>`,
+      A>=65?`<span class="tag">quirk: ${esc(c.quirk)}</span>`:`<span class="tag lock">quirk: locked at Close friend</span>`];
+    extra=`<div class="tags">${chips.join("")}</div><div class="vibebox"><span>${lvl(A)}</span><div class="vibe"><span style="width:${A}%"></span></div><span>${A}/100</span></div>`;
+  }
+  return `<header class="top"><button class="icon" data-act="back" aria-label="Back">${icon("back")}</button><h1>${esc(a.name)}</h1>${isMe?`<button class="icon" data-act="settings" aria-label="Settings">${icon("gear")}</button>`:""}</header>
+  <div class="banner" style="--h:${a.hue}"></div><div class="phead"><div class="prow">${avatar(a,84)}<div class="btns">
+   ${isMe?`<button class="btn ghost" data-act="settings">Edit profile</button>`:`<button class="btn ghost" data-act="openchat" data-id="${id}">Message</button><button class="btn ${S.following[id]?"ghost":""}" data-act="follow" data-id="${id}">${S.following[id]?"Following":"Follow"}</button>`}</div></div>
+   <h2>${esc(a.name)}</h2><div class="muted">@${esc(a.handle)}${isMe?"":" &middot; "+c.age}</div>
+   <p style="margin-top:8px">${esc(isMe?S.me.bio:c.bio)}</p>
+   <div class="stats"><span><b>${isMe?Object.keys(S.followsMe).length:c.followers.toLocaleString()}</b> followers</span><span><b>${isMe?Object.values(S.following).filter(Boolean).length:ri(60,600)}</b> following</span>${isMe?`<span><b>${S.clout}</b> likes earned</span>`:""}</div>${extra}</div>
+  ${posts.map(postCard).join("")||`<div class="empty"><h3>No posts yet</h3></div>`}`;
+}
+function view(){
+  switch(UI.tab){
+    case"explore":return exploreView();case"messages":return messagesView();case"chat":return chatView();
+    case"notifs":return notifsView();case"profile":return profileView(UI.profile);case"me":return profileView("me");
+    default:return homeView();
+  }
+}
+
+/* ============================ RENDER ============================ */
+function render(o={}){
+  const ae=document.activeElement,fid=ae&&ae.id&&/INPUT|TEXTAREA/.test(ae.tagName)&&!ae.closest("#modal")?ae.id:null,ss=fid?ae.selectionStart:0,y=window.scrollY;
+  const chat=UI.tab==="chat";
+  if(chat){S.unread[UI.chat]=0;}
+  if(UI.tab==="notifs"){S.notifs.forEach(n=>n.read=true);}
+  $("#app").innerHTML=`<div class="shell ${chat?"chatmode":""}">${sidebar()}<main class="main ${chat?"chat":""}" id="main">${view()}</main>${rightcol()}</div>${tabbar()}`;
+  document.querySelectorAll("#app input[id],#app textarea[id]").forEach(el=>{if(UI.vals[el.id]!=null)el.value=UI.vals[el.id];});
+  if(chat){const m=$(".msgs");if(m)m.scrollTop=m.scrollHeight;}else window.scrollTo(0,o.top?0:y);
+  if(o.focus){const el=document.getElementById(o.focus);if(el)el.focus();}
+  else if(fid){const el=document.getElementById(fid);if(el){el.focus();try{el.setSelectionRange(ss,ss);}catch(e){}}}
+  save();
+}
+function openModal(welcome){
+  const s=S.settings;
+  $("#modal").innerHTML=`<div class="sheet"><form data-form="settings" style="display:contents">
+   <h2>${welcome?"Welcome to Hearsay":"Settings"}</h2>
+   ${welcome?`<p class="muted">Everyone here is a fictional person with fixed personality traits. Add a free Groq API key and they will post, reply and DM for real. Skip it to try demo mode.</p>`:""}
+   <label>Groq API key<small>Get one at <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a>. It is stored only in this browser and sent only to Groq.</small><input type="password" id="s_key" autocomplete="off" value="${esc(s.key)}" placeholder="gsk_..."></label>
+   <label>Model<small>If a model gets retired, the app tries the others automatically.</small><input type="text" id="s_model" value="${esc(s.model)}"></label>
+   <div class="two"><label>Your name<input type="text" id="s_name" value="${esc(S.me.name)}"></label><label>Your handle<input type="text" id="s_handle" value="${esc(S.me.handle)}"></label></div>
+   <label>Bio<input type="text" id="s_bio" value="${esc(S.me.bio)}"></label>
+   <label>Your profile photo<small>Optional. Describe yourself and an image will be generated.</small><input type="text" id="s_avatar" value="${esc(S.me.avatarPrompt||"")}" placeholder="e.g. person with curly hair and round glasses"></label>
+   <label class="chk"><input type="checkbox" id="s_img" ${s.images?"checked":""}> Generate images (avatars and photos)</label>
+   <label class="chk"><input type="checkbox" id="s_auto" ${s.auto?"checked":""}> Let new posts and DMs arrive on their own</label>
+   <label>Image key (Pollinations)<small>Photos and avatars come from Pollinations, which now requires a key. Get a free publishable key (starts with pk_) at <a href="https://enter.pollinations.ai" target="_blank" rel="noopener">enter.pollinations.ai</a>. Without one, photos show as placeholders.</small><input type="password" id="s_imgkey" autocomplete="off" value="${esc(s.imgKey||"")}" placeholder="pk_..."></label>
+   <label>Image URL template<small>Must contain {prompt}. Also supports {w} {h} {seed} {key}. Swap this to use another image service.</small><input type="text" id="s_imgt" value="${esc(s.imgTemplate||DEFAULT_IMG)}"></label>
+   <div class="acts"><button type="button" class="btn ghost sm" data-act="testkey">Test Groq key</button><button type="button" class="btn ghost sm" data-act="testimg">Test image key</button></div>
+   <div id="testout" class="muted" style="font-size:13px;overflow-wrap:anywhere"></div>
+   <div class="acts"><button class="btn" type="submit">${welcome?"Start":"Save"}</button>${welcome?`<button type="button" class="btn ghost" data-act="skipwelcome">Skip, use demo mode</button>`:`<button type="button" class="btn ghost" data-act="closemodal">Cancel</button>`}</div>
+   ${welcome?"":`<hr><div class="acts"><button type="button" class="btn ghost sm" data-act="reroll">${UI.confirm==="reroll"?"Click again to confirm":"New world with new people"}</button><button type="button" class="btn ghost sm" data-act="reset">${UI.confirm==="reset"?"Click again to confirm":"Reset everything"}</button></div>`}
+  </form></div>`;
+}
+function closeModal(){$("#modal").innerHTML="";UI.confirm=null;}
+function saveSettings(){
+  const g=id=>document.getElementById(id);
+  const hadKey=hasKey();
+  Object.assign(S.settings,{key:g("s_key").value.trim(),model:g("s_model").value.trim()||DEFAULT_MODEL,images:g("s_img").checked,auto:g("s_auto").checked,imgKey:g("s_imgkey").value.trim(),imgTemplate:g("s_imgt").value.trim()||DEFAULT_IMG,seen:true,v:2});
+  if(!S.settings.imgTemplate.includes("{prompt}"))S.settings.imgTemplate=DEFAULT_IMG;
+  S.me.name=g("s_name").value.trim()||"You";S.me.handle=g("s_handle").value.trim().replace(/[^\w]/g,"").toLowerCase()||"you";
+  S.me.bio=g("s_bio").value.trim();S.me.avatarPrompt=g("s_avatar").value.trim();
+  closeModal();
+  if(hasKey()&&!hadKey){ /* switching from demo to real AI: drop the canned demo content */
+    S.posts=S.posts.filter(p=>!p.demo);S.posts.forEach(p=>{p.comments=p.comments.filter(c=>!c.demo);});
+    Object.keys(S.dms).forEach(k=>{S.dms[k]=S.dms[k].filter(m=>!m.demo);});
+    save();render();toast("AI is on. Writing fresh posts...");genFeed(8);
+  }else{save();render();if(!S.posts.length)genFeed(8);}
+}
+async function testKey(){
+  const out=$("#testout"),key=$("#s_key").value.trim(),entered=$("#s_model").value.trim();
+  if(!key){out.textContent="Paste your Groq key first.";return;}
+  out.textContent="Testing...";
+  const list=[entered,...MODEL_FALLBACKS].filter((m,i,a)=>m&&a.indexOf(m)===i);
+  let last;
+  for(const m of list){
+    try{
+      await groq([{role:"user",content:'Reply with this JSON: {"ok":true}'}],{json:true,max:60,key,model:m});
+      if(m!==entered)$("#s_model").value=m;
+      out.textContent="Works. Model: "+m+(m!==entered?" (your entered model was unavailable, so I switched it. Press Save to keep it.)":"");return;
+    }catch(e){last=e;if(e.status===401){out.textContent="Groq rejected this key (401). Make sure you copied the whole key.";return;}}
+  }
+  out.textContent="Failed: "+(last&&last.message||"unknown error");
+}
+function testImg(){
+  const out=$("#testout"),old={k:S.settings.imgKey,t:S.settings.imgTemplate};
+  S.settings.imgKey=$("#s_imgkey").value.trim();S.settings.imgTemplate=$("#s_imgt").value.trim()||DEFAULT_IMG;
+  const needsKey=/\{key\}/.test(S.settings.imgTemplate)&&!S.settings.imgKey;
+  const url=imgURL("a red apple on a wooden table",256,256,1);
+  S.settings.imgKey=old.k;S.settings.imgTemplate=old.t;
+  if(needsKey){out.textContent="Paste an image key first (starts with pk_).";return;}
+  out.textContent="Generating a test image, this can take 10 seconds...";
+  const im=new Image();
+  im.onload=()=>{out.innerHTML='Image works.<br><img src="'+esc(url)+'" alt="" style="width:96px;height:96px;object-fit:cover;border-radius:10px;margin-top:6px">';};
+  im.onerror=()=>{out.textContent="The image request failed. Check the key, or try again in a minute if the service is busy.";};
+  im.src=url;
+}
+
+/* ============================ EVENTS ============================ */
+function go(tab,extra={}){UI.prevTab=UI.tab==="chat"||UI.tab==="profile"?UI.prevTab:UI.tab;Object.assign(UI,{tab,chat:null,profile:null},extra);render({top:true});}
+function act(a,id,el){
+  switch(a){
+    case"tab":UI.prevTab="home";UI.tab=id;UI.chat=null;UI.profile=null;render({top:true});break;
+    case"profile":if(UI.tab!=="profile"&&UI.tab!=="chat")UI.prevTab=UI.tab;UI.tab=id==="me"?"me":"profile";UI.profile=id;UI.chat=null;render({top:true});break;
+    case"back":UI.tab=(UI.prevTab&&UI.prevTab!=="chat"&&UI.prevTab!=="profile")?UI.prevTab:"home";UI.chat=null;UI.profile=null;render({top:true});break;
+    case"openchat":if(UI.tab!=="chat"&&UI.tab!=="profile")UI.prevTab=UI.tab;UI.tab="chat";UI.chat=id;S.unread[id]=0;render({top:true,focus:"chatInput"});break;
+    case"like":toggleLike(id);break;
+    case"togglecomments":UI.open[id]=!UI.open[id];render({focus:UI.open[id]?"c-"+id:null});break;
+    case"follow":toggleFollow(id);break;
+    case"feedtab":UI.feedTab=id;render();break;
+    case"refreshfeed":genFeed(4);break;
+    case"toggleattach":UI.attach=!UI.attach;render({focus:UI.attach?"postImg":null});break;
+    case"settings":openModal(false);break;
+    case"closemodal":closeModal();break;
+    case"testkey":testKey();break;
+    case"testimg":testImg();break;
+    case"skipwelcome":S.settings.seen=true;closeModal();save();if(!S.posts.length)genFeed(8);break;
+    case"notif":{const n=S.notifs.find(x=>x.id===id);if(!n)break;
+      if(n.post){UI.tab="home";UI.chat=null;UI.profile=null;UI.open[n.post]=true;render({top:true});const e=document.getElementById("p-"+n.post);if(e){e.scrollIntoView({block:"center"});e.classList.add("flash");}}
+      else act("profile",n.from);break;}
+    case"reroll":if(UI.confirm!=="reroll"){UI.confirm="reroll";openModal(false);break;}
+      Object.assign(S,freshWorld());closeModal();UI.tab="home";UI.chat=null;UI.profile=null;save();render({top:true});genFeed(8);break;
+    case"reset":if(UI.confirm!=="reset"){UI.confirm="reset";openModal(false);break;}
+      try{localStorage.removeItem(KEY);}catch(e){}location.reload();break;
+  }
+}
+document.addEventListener("click",e=>{
+  if(e.target.id==="modal"){closeModal();return;}
+  const el=e.target.closest("[data-act]");if(!el)return;
+  if(el.closest(".post")&&e.target.closest("form"))return;
+  act(el.dataset.act,el.dataset.id,el);
+});
+document.addEventListener("submit",e=>{
+  const f=e.target.closest("form[data-form]");if(!f)return;e.preventDefault();
+  const n=f.dataset.form;
+  if(n==="post")submitPost();
+  else if(n==="comment"){const i=f.querySelector("input"),t=i.value.trim();if(!t)return;delete UI.vals[i.id];submitComment(f.dataset.id,t);}
+  else if(n==="chat"){const t=(UI.vals.chatInput||"").trim();if(!t||UI.typing[UI.chat])return;UI.vals.chatInput="";sendDM(UI.chat,t);}
+  else if(n==="settings")saveSettings();
+});
+document.addEventListener("input",e=>{
+  const id=e.target.id;if(!id||e.target.closest("#modal"))return;
+  UI.vals[id]=e.target.value;
+  if(id==="q"){UI.q=e.target.value;render();}
+});
+
+/* ============================ BOOT ============================ */
+setInterval(async()=>{
+  if(document.hidden||!hasKey()||!S.settings.auto||UI.autoBusy||UI.busy.feed)return;
+  if(Date.now()-(S.lastAuto||0)<110000)return;
+  S.lastAuto=Date.now();UI.autoBusy=true;
+  try{await genFeed(2,{quiet:true});if(Math.random()<0.35)await maybeInitiate();}catch(e){}
+  finally{UI.autoBusy=false;}
+},15000);
+render();
+if(!S.settings.seen)openModal(true);        /* feed is generated after the welcome step, so no canned demo posts get mixed in */
+else if(!S.posts.length)genFeed(8,{quiet:false});
+</script>
+</body>
+</html>
